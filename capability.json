@@ -1,0 +1,189 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/page-builder",
+  "version": "0.0.0",
+  "classification": "presentation",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "PageBuilder",
+      "contractVersion": "1",
+      "interfaces": [
+        "component-registration",
+        "page-validation",
+        "page-editor",
+        "page-renderer",
+        "composition-schema",
+        "navigation-editor",
+        "navigation-renderer",
+        "page-preview",
+        "binding-validation",
+        "portable-definition",
+        "page-builder-http",
+        "quality-projection",
+        "settings-declaration",
+        "operational-signals",
+        "error-definitions",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Source error catalogue and safe projection in all modes."
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Authoring identifiers and validation."
+    },
+    {
+      "capability": "PublisherService",
+      "contractVersion": "^2",
+      "optional": true,
+      "purpose": "Managed definitions and published delivery."
+    },
+    {
+      "capability": "TemplateEngine",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Expression-enabled modes."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "All presentation modes."
+    },
+    {
+      "capability": "ThemeManagement",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Effective theme and validation."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "All presentation modes."
+    },
+    {
+      "capability": "RichText",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Formatted blocks."
+    },
+    {
+      "capability": "ContentEditor",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Formatted-field authoring."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": true,
+      "purpose": "Managed and protected modes."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": true,
+      "purpose": "Managed settings."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Time-dependent behaviour."
+    },
+    {
+      "capability": "Media",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Help",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Optional feature; see CONTRACT.md \u00a78."
+    },
+    {
+      "capability": "Metadata",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Taxonomy discovery."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./core",
+    "./render",
+    "./server",
+    "./contracts",
+    "./presentation.css"
+  ]
+}

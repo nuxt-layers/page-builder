@@ -71,6 +71,10 @@ export interface CompositionOptions {
   ports: Partial<PageBuilderPorts>                                             // §8
   components?: readonly ComponentRegistration[]; projections?: readonly ProjectionDescriptor[]
   actions?: readonly ActionDescriptor[]; settings?: Readonly<Record<string, Json>>
+  publisher?: {                                                               // §4.2
+    pageAddress?: { base: string; pattern: 'slug' | 'date-slug' }              // default '' and 'slug'
+    approval?: boolean; scheduling?: boolean                                   // default false
+  }
 }
 export interface Composition { registry: RegistryView; publisherTypes: readonly unknown[]; readiness: Readiness }
 export interface Readiness { modes: Readonly<Record<string, boolean>>; publishing: boolean; expressions: boolean
@@ -247,7 +251,7 @@ No operation invents identity, authority, time or a commit. `rejected`, `cancell
 | `compareDefinitions` | core | Base, current, local → changes, conflicts, merged when disjoint | Caller's own value |
 | `instantiatePattern` | core | Pattern or `PinnedRef`, parameters, `'pin' \| 'copy'` → Definition | Caller's own value |
 | `listDefinitions`, `getDefinition`, `listHistory`, `listBacklinks` | server | Filter/cursor or ID → Publisher projection (25 default, 100 maximum) | `author` + `view-draft` |
-| `createDefinition`, `saveDefinition` | server | Kind, title, locale, Definition, `expectedVersion` → Publisher receipt | `author` + `edit` |
+| `createDefinition`, `saveDefinition` | server | Kind, title, locale, Definition, address and summary, `expectedVersion` → Publisher receipt | `author` + `edit`; save also `view-draft` |
 | `transitionDefinition` | server | `RevisionRef`, action, acknowledgements → Publisher receipt | `edit` or `publish` |
 | `deleteDefinition` | server | `RevisionRef`, confirmations → Publisher result | `delete` |
 | `getRegistry` | server | Kind, search, category, cursor → declarative metadata only | `author` |
@@ -306,8 +310,9 @@ export declare function listDefinitions(c: Context, q: Query): R<PublisherReceip
 export declare function getDefinition(c: Context, ref: RevisionRef): R<{ definition: Definition; ref: RevisionRef }>
 export declare function listHistory(c: Context, ref: RevisionRef): R<PublisherReceipt>
 export declare function listBacklinks(c: Context, ref: RevisionRef): R<PublisherReceipt>
-export declare function createDefinition(c: Context, i: Command & { title: string; locale: Locale; definition: Definition }): R<PublisherReceipt>
-export declare function saveDefinition(c: Context, i: Command & { ref: RevisionRef; title: string; definition: Definition }): R<PublisherReceipt>
+export interface DocumentEnvelope { summary?: string | null; slug?: string; addressDate?: string | null } // slug: pages only
+export declare function createDefinition(c: Context, i: Command & DocumentEnvelope & { title: string; locale: Locale; definition: Definition }): R<PublisherReceipt>
+export declare function saveDefinition(c: Context, i: Command & DocumentEnvelope & { ref: RevisionRef; title: string; definition: Definition }): R<PublisherReceipt>
 export declare function transitionDefinition(c: Context, i: Command & { ref: RevisionRef; action: TransitionAction
   publishAt?: string; unpublishAt?: string; acknowledgedLinks?: number; restoreVersion?: number }): R<PublisherReceipt>
 export declare function deleteDefinition(c: Context, i: Command & { ref: RevisionRef }): R<PublisherReceipt>
@@ -362,7 +367,11 @@ The editor saves explicitly, and automatically 2 seconds after input stops and a
 
 ### 4.2 Publisher binding
 
-`contributeTypes` returns four Publisher document types for the host to pass to `composePublisher`: `page-builder-page` (addressable), `page-builder-template`, `page-builder-section`, `page-builder-menu` (none addressable). Each has closed, bounded fields `title` (plain text), `locale` and `definition` (§3, with the structural and registry rules as schema refinements), lists title, type and locale, and declares no personal data. Approval, publication and scheduling stay Publisher policy.
+`contributeTypes` returns four Publisher document types for the host to pass to `composePublisher`: `page-builder-page` (addressed by `publisher.pageAddress`), `page-builder-template`, `page-builder-section`, `page-builder-menu` (`address: { kind: 'none' }`). Each has one field, `definition` (§3, with the structural and registry rules as schema refinements), is not listable in public listings and feeds, and declares no personal data. `lifecycle.approval` and `lifecycle.scheduling` take the `publisher` composition options; approval, publication and scheduling stay Publisher policy. Publisher cannot yet register `definition` (G-01).
+
+Title, locale, summary, slug, address date and authors are Publisher's document envelope, never type fields. A Publisher save replaces the whole envelope, so `saveDefinition` reads the version named by `expectedVersion` and carries over `locale`, `authors` and every `DocumentEnvelope` value the caller leaves out. `createDefinition` sends an empty `authors` list and requires `slug` for a page; `slug` is refused for other kinds.
+
+`listDefinitions` requires `Query.kind`. `state` maps to Publisher's status filter and `search` to its title search; results are newest-updated first, and `cursor` is an opaque form of Publisher's offset, at most 10,000. A `locale` filter is refused (G-07).
 
 | Page Builder | Publisher |
 |---|---|
@@ -370,9 +379,9 @@ The editor saves explicitly, and automatically 2 seconds after input stops and a
 | `saveDefinition`, `transitionDefinition` | `transitionPublisherDocument`; `POST …/admin/documents/{id}/actions` with `expectedVersion` |
 | `deleteDefinition` | `deletePublisherDocument`; `DELETE …/admin/documents/{id}` |
 | Lists, history, backlinks | `listPublisherDocuments`, `getPublisherDocument`, `listPublisherHistory`, `listPublisherBacklinks` |
-| Public delivery | `resolvePublisherPath`, `getPublishedDocument`, `listPublishedDocuments` |
+| Public delivery | `resolvePublisherPath` (pages), `getPublishedDocument` (by document ID) |
 
-`unpublish` and `archive` show backlinks first and send the count as `acknowledgedLinks`. Publisher redirects and hidden-equals-missing answers are honoured unchanged. Page Builder adds no document CRUD route. Publication is enabled only when gap G-01 is closed. Rendering always revalidates, so an admitted but incompatible definition is never rendered by Page Builder.
+`unpublish` and `archive` show backlinks first and send the count as `acknowledgedLinks`. Publisher redirects and hidden-equals-missing answers are honoured unchanged. Page Builder adds no document CRUD route. Rendering always revalidates, so an incompatible stored definition is never rendered by Page Builder.
 
 ### 4.3 Portable exchange
 
@@ -625,12 +634,13 @@ These are limits of current provider contracts, not changes to the approved desi
 
 | ID | Gap | Effect until closed |
 |---|---|---|
-| G-01 | Publisher publishes no publication-eligibility hook and does not state that type schema refinements run on every ingress (save, import, restore, publish, scheduled publish) | Publish and schedule are refused for Page Builder types; drafts and preview work |
+| G-01 | Publisher refuses record maps in type fields, which `definition` needs (`props`, `slots`, selectors, parameters), and its publish and scheduled publish do not run the type's schema. A Publisher change is proposed, not accepted | The four types cannot be registered, so saved authoring, publication and published delivery are unavailable. `core` and `trustedStatic` rendering are unaffected. Publication stays disabled until both are closed |
 | G-02 | Publisher publishes no public read of a specific non-current version | A pin renders only while it equals the current published version; otherwise `broken-reference` |
-| G-03 | Publisher states no locale-variant or owner-group model | One `locale` field per document; no group-owned sharing through Publisher |
+| G-03 | Publisher stores one `locale` per document and states no grouping of locale variants; an owner group applies to a whole site, not to one document | No linked locale variants; no per-document group ownership or group-owned sharing |
 | G-04 | Content Editor has no public contract; UI publishes no rich-text view | Formatted-field authoring disabled; formatted blocks render only when the host supplies a registered safe-tree view |
 | G-05 | Metadata, Site Hosting and Content Security publish only partial facets; SEO publishes none consumed here | Taxonomy discovery, Site Hosting binding and SEO projection are unavailable; the host supplies trusted scope and safety is enforced through Publisher and Media |
 | G-06 | Theme Manager reports no supported server composition for stored themes and no server theme revision | Only the public stylesheet and client runtime are used; the host supplies `themeRevision`, and without it output is not cached |
+| G-07 | Publisher's administration list filters by type, status and title only, in one order, by offset | No locale filter or alternative order in definition lists |
 
 ## 12. Presentation, help and internationalisation
 
@@ -663,7 +673,7 @@ A substitute implements the same exports, closed models, result statuses, error 
 | Contract | Basis checked | Result |
 |---|---|---|
 | Template Engine `1.0.0-target` | Exports, models, names, contexts, filters, limits, locale, errors | Reconciled in §5. No engine change required |
-| Publisher | Types, operations, routes, permissions, concurrency, errors | Reconciled in §4.2; gaps G-01 to G-03 |
+| Publisher | Types, envelope, operations, routes, permissions, concurrency, errors, against its code | Reconciled in §4.2; gaps G-01 to G-03 and G-07 |
 | UUID Generator `1.0.0-target` | §10 | Reconciled |
 | Error Normalisation `1.0.0-target` | Catalogue schema 1, category, retry, severity | Reconciled |
 | Rich Text 1 | Field validator, save check, safe read | Reconciled; view gap G-04 |

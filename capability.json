@@ -68,8 +68,7 @@
     },
     {
       "capability": "UI",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "All presentation modes."
     },
@@ -81,8 +80,7 @@
     },
     {
       "capability": "ContentEditor",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "Formatted-field authoring."
     },
@@ -172,10 +170,76 @@
     },
     {
       "capability": "Metadata",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "Taxonomy discovery."
+    }
+  ],
+  "ports": [
+    {
+      "port": "resolveCaller",
+      "optional": true,
+      "purpose": "Trusted caller in managed and protected modes."
+    },
+    {
+      "port": "resolveScope",
+      "optional": true,
+      "purpose": "Trusted installation, tenant and site."
+    },
+    {
+      "port": "resolveContext",
+      "optional": true,
+      "purpose": "Request locale, theme revision and route parameters."
+    },
+    {
+      "port": "decide",
+      "optional": true,
+      "purpose": "Access decisions; required in managed and protected modes."
+    },
+    {
+      "port": "projections",
+      "optional": true,
+      "purpose": "Source-owned bound data."
+    },
+    {
+      "port": "assets",
+      "optional": true,
+      "purpose": "Media asset addresses."
+    },
+    {
+      "port": "clock",
+      "optional": true,
+      "purpose": "Time-dependent behaviour."
+    },
+    {
+      "port": "settings",
+      "optional": true,
+      "purpose": "Managed settings."
+    },
+    {
+      "port": "metadata",
+      "optional": true,
+      "purpose": "Metadata term discovery."
+    },
+    {
+      "port": "evidence",
+      "optional": true,
+      "purpose": "Mandatory accountable evidence."
+    },
+    {
+      "port": "diagnostics",
+      "optional": true,
+      "purpose": "Safe diagnostics."
+    },
+    {
+      "port": "signals",
+      "optional": true,
+      "purpose": "Operational signals."
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Public derived output cache."
     }
   ],
   "publicExports": [

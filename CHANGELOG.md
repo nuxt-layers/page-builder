@@ -1,5 +1,14 @@
 # Changelog
 
+Entries record changes to the target contract and repository preparation. Nothing has been implemented or released; package version `0.0.0`.
+
+## Unreleased
+
+- Completed the target contract additively: built-in component schemas and starter patterns, public component and renderer interfaces, HTTP request shapes, check order, concurrency and retry rules, validation rules, port obligations, substitute vectors, interaction table and provider contributions.
+- Replaced the opaque Publisher receipt type with named projections and added `validateCandidate`, `resolveContext`, `renderers`, `Context.breadcrumb` and the record in `getDefinition`.
+- Recorded provider gaps G-08 to G-12, including that Publisher does not track links inside definitions.
+- Added `toolchain.json`, declared ports in `capability.json`, and provisioned the shared contributor, security, agent, Git, editor and Node files.
+
 ## 2026-12-24
 
 - Corrected the Publisher binding against Publisher's code: title and locale belong to the document envelope, each type has the single field `definition`, create and save carry the address and summary, list filtering is narrowed, and gaps G-01, G-03 and G-07 state what Publisher does not yet support.

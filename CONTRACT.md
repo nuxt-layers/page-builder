@@ -575,7 +575,7 @@ export interface SafeEvent { code: string; severity: 'info' | 'warning' | 'error
 | Clock | `now()`; source owners format display values | Time-dependent exposure refused; no invented time |
 | Media | `assets.resolve`, matching Media's Publisher asset adapter | Media selection disabled; safe placeholder |
 | Privacy, Legal Compliance | Constraints, mediated by source owners | Affected disclosure refused where required |
-| Metadata, Search | Optional discovery through registered projections | Manual and Publisher menus still work (G-05) |
+| Metadata, Search | Optional discovery through registered projections | Manual and Publisher menus still work |
 | Audit | Mandatory evidence where policy requires | Affected action or disclosure refused |
 | Logging, Observability | Safe events | Coverage gap recorded; no recursion or rollback |
 | Caching | Optional | Render uncached with current authority |
@@ -638,7 +638,7 @@ These are limits of current provider contracts, not changes to the approved desi
 | G-02 | Publisher publishes no public read of a specific non-current version | A pin renders only while it equals the current published version; otherwise `broken-reference` |
 | G-03 | Publisher stores one `locale` per document and states no grouping of locale variants; an owner group applies to a whole site, not to one document | No linked locale variants; no per-document group ownership or group-owned sharing |
 | G-04 | Content Editor has no public contract; UI publishes no rich-text view | Formatted-field authoring disabled; formatted blocks render only when the host supplies a registered safe-tree view |
-| G-05 | Metadata, Site Hosting and Content Security publish only partial facets; SEO publishes none consumed here | Taxonomy discovery, Site Hosting binding and SEO projection are unavailable; the host supplies trusted scope and safety is enforced through Publisher and Media |
+| G-05 | Site Hosting and Content Security publish only partial facets; SEO publishes none consumed here | Site Hosting binding and SEO projection are unavailable; the host supplies trusted scope and safety is enforced through Publisher and Media |
 | G-06 | Theme Manager reports no supported server composition for stored themes and no server theme revision | Only the public stylesheet and client runtime are used; the host supplies `themeRevision`, and without it output is not cached |
 | G-07 | Publisher's administration list filters by type, status and title only, in one order, by offset | No locale filter or alternative order in definition lists |
 

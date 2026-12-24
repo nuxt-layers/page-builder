@@ -16,6 +16,7 @@ The approved design and accepted architecture are normative. Links point to acce
 | Theme Manager | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) | Provider public contract |
 | UI | [CONTRACT.md](https://github.com/nuxt-layers/ui/blob/master/CONTRACT.md) | Provider public contract |
 | Media | [CONTRACT.md](https://github.com/nuxt-layers/media/blob/master/CONTRACT.md) | Provider public contract |
+| Metadata | [CONTRACT.md](https://github.com/nuxt-layers/metadata/blob/master/CONTRACT.md) | Provider public contract |
 | Clock | [CONTRACT.md](https://github.com/nuxt-layers/clock/blob/master/CONTRACT.md) | Provider public contract |
 | Authorisation | [CONTRACT.md](https://github.com/nuxt-layers/authorisation/blob/master/CONTRACT.md) | Provider public contract |
 | Configuration | [CONTRACT.md](https://github.com/nuxt-layers/configuration/blob/master/CONTRACT.md) | Provider public contract |

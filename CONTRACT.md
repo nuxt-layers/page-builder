@@ -634,7 +634,7 @@ These are limits of current provider contracts, not changes to the approved desi
 
 | ID | Gap | Effect until closed |
 |---|---|---|
-| G-01 | Publisher refuses record maps in type fields, which `definition` needs (`props`, `slots`, selectors, parameters), and its publish and scheduled publish do not run the type's schema. A Publisher change is proposed, not accepted | The four types cannot be registered, so saved authoring, publication and published delivery are unavailable. `core` and `trustedStatic` rendering are unaffected. Publication stays disabled until both are closed |
+| G-01 | Publisher refuses record maps in type fields, which `definition` needs (`props`, `slots`, selectors, parameters), and its publish and scheduled publish do not run the type's schema | The four types cannot be registered, so saved authoring, publication and published delivery are unavailable. `core` and `trustedStatic` rendering are unaffected. Publication stays disabled until both limits are lifted |
 | G-02 | Publisher publishes no public read of a specific non-current version | A pin renders only while it equals the current published version; otherwise `broken-reference` |
 | G-03 | Publisher stores one `locale` per document and states no grouping of locale variants; an owner group applies to a whole site, not to one document | No linked locale variants; no per-document group ownership or group-owned sharing |
 | G-04 | Content Editor has no public contract; UI publishes no rich-text view | Formatted-field authoring disabled; formatted blocks render only when the host supplies a registered safe-tree view |

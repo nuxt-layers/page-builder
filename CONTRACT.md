@@ -49,7 +49,7 @@ This is the intended installation once an accepted implementation exists.
 | `…/presentation.css` | Layout classes using Theme Manager vocabulary only | No |
 | `…/help/*` | Native help manifest and topics (§16); data only | No |
 
-`nuxt`, `vue` and `vue-router` are provided by the host. The package depends on the published Error Normalisation, UUID Generator, Template Engine, Rich Text and Theme Manager packages and on `zod` 4; a consumer never imports them to satisfy Page Builder.
+`nuxt`, `vue` and `vue-router` are provided by the host. The package depends on the published Error Normalisation, UUID Generator, Template Engine, Rich Text, Theme Manager, UI and Content Editor (`/field` entry point) packages and on `zod` 4; a consumer never imports them to satisfy Page Builder. The `metadata` port's types are type-only imports from `@nuxt-layers/metadata`, an optional peer dependency.
 
 No other import path is public. One call composes the selected modes; capability-specific host integration must stay within 50 lines.
 
@@ -78,6 +78,7 @@ export interface CompositionOptions {
   publisher?: {                                                               // §4.2
     pageAddress?: { base: string; pattern: 'slug' | 'date-slug' }              // default '' and 'slug'
     approval?: boolean; scheduling?: boolean                                   // default false
+    editorial?: boolean                                                        // default false; §4.2
   }
 }
 export interface Composition { registry: RegistryView; publisherTypes: readonly unknown[]; readiness: Readiness }
@@ -248,7 +249,7 @@ Every built-in has `version: 1` and `renderer.ref` equal to its key. "Bindable" 
 
 `safe-url` is `https:`, `mailto:` or site-relative (one leading `/`, no `//`, no `..`, no credentials). `new-window` renders `rel="noopener noreferrer"` and announces the new window. Card `href` and `asset-id` values are checked as their formats say.
 
-In a `SafeRenderNode`, protected or resolved values replace authored ones: `rich-text` carries `tree` (Rich Text safe nodes) instead of `source`; `image` carries `asset` (`{ url, width?, height? }` or `null`) instead of `asset-id`; each card carries `asset` likewise. A reusable section is expanded into its referenced root; `navigation` and `breadcrumb` carry `menu`, a `MenuResult`.
+In a `SafeRenderNode`, protected or resolved values replace authored ones: `rich-text` carries `tree` (Rich Text safe nodes) and `references` (UI's `UiRichTextReferences`, built only from targets and assets the current visitor may use; missing entries are omitted) instead of `source`; `image` carries `asset` (`{ url, width?, height? }` or `null`) instead of `asset-id`; each card carries `asset` likewise. A reusable section is expanded into its referenced root; `navigation` and `breadcrumb` carry `menu`, a `MenuResult`.
 
 `layout.base` is required; the editor gives a new node `{ flow: 'stack' }`. `gap`, `padding`, `margin` and token `width` take the scale `none`, `xs`, `sm`, `md`, `lg`, `xl`, which `presentation.css` defines (see gap G-08). Registered slot `accepts` lists component keys or categories; an empty list admits any component.
 
@@ -301,6 +302,7 @@ No operation invents identity, authority, time or a commit. `rejected`, `cancell
 | `applyEdit` | core | Definition, edit → new Definition | Caller's own value |
 | `compareDefinitions` | core | Base, current, local → changes, conflicts, merged when disjoint | Caller's own value |
 | `instantiatePattern` | core | Pattern or `PinnedRef`, parameters, `'pin' \| 'copy'` → Definition | Caller's own value |
+| `definitionReferences` | core | Definition → referenced document and asset identifiers | Caller's own value |
 | `listDefinitions`, `getDefinition`, `listHistory`, `listBacklinks` | server | Filter/cursor or ID → Publisher projection (25 default, 100 maximum) | `author` + `view-draft` |
 | `createDefinition`, `saveDefinition` | server | Kind, title, locale, Definition, address and summary, `expectedVersion` → Publisher receipt | `author` + `edit`; save also `view-draft` |
 | `transitionDefinition` | server | `RevisionRef`, action, acknowledgements → Publisher receipt | `edit` or `publish` |
@@ -326,7 +328,8 @@ No operation invents identity, authority, time or a commit. `rejected`, `cancell
 export interface Command { requestId: Uuid }                                   // same ID only for the same intent
 export interface Viewport { width: number; theme: Token; locale: Locale }      // width 320–1920
 export interface Page<T> { items: readonly T[]; nextCursor?: string }
-export interface Query { kind?: Kind; locale?: Locale; search?: string; category?: Token; state?: Token; cursor?: string; limit?: number }
+export interface Query { kind?: Kind; locale?: Locale; search?: string; category?: Token; state?: Token; cursor?: string; limit?: number
+  order?: string }                                                             // editorial facet only, §4.2
 export type Candidate = { definition: Definition } | { ref: RevisionRef }
 export type DefinitionStatus = 'draft' | 'in-review' | 'scheduled' | 'published' | 'archived'
 export interface DefinitionRecord {                                            // one version, without its definition
@@ -340,11 +343,13 @@ export interface DefinitionRecord {                                            /
 export interface DefinitionList extends Page<DefinitionRecord> { total: number }
 export interface DefinitionHistory { items: readonly { version: number; savedAt: string; savedBy: string | null
   restoredFrom: number | null; digest: string }[] }                            // newest first
-export interface DefinitionBacklinks { items: readonly { documentId: Uuid; type: string; status: DefinitionStatus; title: string | null }[] }
+export interface DefinitionBacklinks { items: readonly { documentId: Uuid; type: string; status: DefinitionStatus; title: string | null }[]
+  impactRevision?: string }                                                    // editorial facet only
 export interface DeletionReceipt { versions: number }
 export type PublisherReceipt = DefinitionRecord | DefinitionList | DefinitionHistory | DefinitionBacklinks | DeletionReceipt
 export interface RegistryView { components: readonly Omit<ComponentRegistration, 'renderer' | 'editor'>[] }
 export interface Change { id: Uuid; op: 'added' | 'removed' | 'moved' | 'changed'; path?: string }
+export interface DefinitionReferences { documents: readonly Uuid[]; assets: readonly string[] } // unique, sorted
 export interface Comparison { changes: readonly Change[]; conflicts: readonly Change[]; merged?: Definition }
 export interface Eligibility { eligible: boolean; manualReview: boolean }
 export type RenderSource = { ref: RevisionRef } | { trustedStatic: Definition }
@@ -361,6 +366,7 @@ export declare function applyEdit(d: Definition, edit: Edit, registry: RegistryV
 export declare function compareDefinitions(base: Definition, current: Definition, local: Definition): Result<Comparison>
 export declare function instantiatePattern(source: Definition, parameters: Readonly<Record<Token, Json>>,
   use: { mode: 'copy' } | { mode: 'pin'; ref: PinnedRef }, registry: RegistryView): Result<Definition>
+export declare function definitionReferences(d: Definition, registry: RegistryView): Result<DefinitionReferences>
 
 // …/render
 export declare function renderDefinition(c: Context, source: RenderSource): R<RenderResult>
@@ -381,7 +387,8 @@ export declare function createDefinition(c: Context, i: Command & DocumentEnvelo
 export declare function saveDefinition(c: Context, i: Command & DocumentEnvelope & { ref: RevisionRef; title: string; definition: Definition }): R<DefinitionRecord>
 export declare function transitionDefinition(c: Context, i: Command & { ref: RevisionRef; action: TransitionAction
   publishAt?: string; unpublishAt?: string; acknowledgedLinks?: number; restoreVersion?: number }): R<DefinitionRecord>
-export declare function deleteDefinition(c: Context, i: Command & { ref: RevisionRef }): R<DeletionReceipt>
+export declare function deleteDefinition(c: Context, i: Command & { ref: RevisionRef
+  acknowledgedLinks?: number; impactRevision?: string }): R<DeletionReceipt>    // both required with the editorial facet
 export declare function getRegistry(c: Context, q: Query): R<RegistryView>
 export declare function listProjections(c: Context, q: Query): R<Page<ProjectionDescriptor>>
 export declare function validateBinding(c: Context, i: { node: CompositionNode; binding: Binding; sample?: Json }): R<Eligibility>
@@ -400,7 +407,7 @@ export declare function changeSettings(c: Context, i: Command & { expectedRevisi
 export declare function getHealth(c: Context): R<Readiness>
 ```
 
-Publisher keeps no request-ID receipt, so after a lost acknowledgement the current version is re-read before any repeat. `validateCandidate` is the server form of validation; the synchronous `core` `validateDefinition` never reads a stored revision.
+Without the editorial facet (§4.2) Publisher keeps no request-ID receipt, so after a lost acknowledgement the current version is re-read before any repeat. `validateCandidate` is the server form of validation; the synchronous `core` `validateDefinition` never reads a stored revision.
 
 Permissions in this table omit the `page-builder.` prefix; `view-draft`, `edit`, `publish` and `delete` mean `publisher.<type>.<action>`.
 
@@ -439,7 +446,7 @@ Managed operations need a `Scope.siteId` that Publisher accepts (lower-case lett
 
 Title, locale, summary, slug, address date and authors are Publisher's document envelope, never type fields. A Publisher save replaces the whole envelope, so `saveDefinition` reads the version named by `expectedVersion` and carries over `locale`, `authors` and every `DocumentEnvelope` value the caller leaves out. `createDefinition` sends an empty `authors` list and requires `slug` for a page; `slug` is refused for other kinds.
 
-`listDefinitions` requires `Query.kind`. `state` maps to Publisher's status filter and `search` to its title search; results are newest-updated first, and `cursor` is an opaque form of Publisher's offset, at most 10,000. A `locale` filter is refused (G-07).
+`listDefinitions` requires `Query.kind`. `state` maps to Publisher's status filter and `search` to its title search. Without the editorial facet, results are newest-updated first, `cursor` is an opaque form of Publisher's offset, at most 10,000, and a `locale` filter or `order` is refused as `invalid-field`.
 
 | Page Builder | Publisher |
 |---|---|
@@ -452,6 +459,21 @@ Title, locale, summary, slug, address date and authors are Publisher's document 
 A record maps `documentId` from Publisher's `id` and `kind` from its `type`; `fields` is never exposed except as `definition`. The host route for a public page calls `resolvePublisherPath`, honours a redirect or absence, then calls `renderDefinition` with `{ ref: { kind: 'page', documentId: rendered.document.id, version: rendered.document.version, locale: rendered.document.locale } }` and uses Publisher's `rendered.head` for the page head. A client that saves over HTTP uses Publisher's administration routes with `content.fields.definition`; the Page Builder editor does so.
 
 `unpublish` and `archive` show backlinks first and send the count as `acknowledgedLinks`. Publisher redirects and hidden-equals-missing answers are honoured unchanged. Page Builder adds no document CRUD route. Rendering always revalidates, so an incompatible stored definition is never rendered by Page Builder.
+
+#### Editorial facet
+
+With `publisher.editorial: true`, managed operations use Publisher's editorial facet (contract version 2, `usePublisher().editorial` or its server functions) instead of the calls above; public delivery is unchanged. A missing or incompatible facet disables managed modes, with no fallback to the other calls. The facet is a published target, not an implementation.
+
+| Page Builder | Editorial operation |
+|---|---|
+| `listDefinitions`, `getDefinition`, `listHistory` | `listDocuments` (`locale`, `order` and `cursor` pass through; `order` must be one Publisher declares), `getDocument`, `listHistory` |
+| `listBacklinks` | `getImpact`; its `impactRevision` is returned |
+| `createDefinition`, `saveDefinition`, `transitionDefinition`, `deleteDefinition` | `createDocument`, `transitionDocument`, `deleteDocument`, each with the command's `requestId` |
+
+- A non-null `Scope.ownerGroupId` is sent as `ownerGroupId` when creating and listing, so definitions can be group-owned. It comes only from the trusted scope.
+- A committed receipt is followed by a read to produce the `DefinitionRecord`. A pending receipt is `pending`. After a lost acknowledgement, read the receipt (`getCreationReceipt` or `getReceipt`); no receipt is `uncertain`, never a rollback.
+- `deleteDefinition` requires `acknowledgedLinks` and the `impactRevision` the caller was shown; Page Builder never fills them in itself.
+- Publisher's collaborative sessions are not used (§1).
 
 ### 4.3 Portable exchange
 
@@ -523,7 +545,7 @@ Diagnostics list every finding of step 6, at most 200, ordered by depth-first no
 |---|---|
 | Result statuses | `rejected` for refusals; `unavailable` for a failed dependency; `cancelled` when `signal` aborts first; `timed-out` past a §7 deadline; `uncertain` only when a submitted mutation's outcome is unknown; `pending` only when a provider answers durable acceptance |
 | Concurrency | Publisher's `expectedVersion` (documents) and `expectedRevision` (settings) are the only write guards. No locking, merging or last-writer-wins |
-| Duplicates | `requestId` correlates logs and results; Page Builder keeps no receipt store and does not de-duplicate. A repeated save is stopped by the version check; a repeated create or import can make a second draft, so reconcile by listing first |
+| Duplicates | Page Builder keeps no receipt store. With the editorial facet Publisher de-duplicates by `requestId`, and the same ID with another payload is refused. Without it, `requestId` only correlates: a repeated save is stopped by the version check, and a repeated create or import can make a second draft, so reconcile by listing first |
 | Retry | Page Builder retries only a failed read, once, within the deadline. It never retries a mutation |
 | Cancellation | Stops further work; never reverses a submitted commit |
 | Batches | Each import item is independent and atomic; later items continue after a rejection and stop as `skipped` after cancellation |
@@ -675,6 +697,9 @@ export interface PageBuilderPorts {
   clock?: { now(): string }
   settings?: { read(scope: Scope): Promise<{ revision: string; values: Readonly<Record<string, Json>> } | 'unavailable'>
     change(context: Context, expectedRevision: string, values: Readonly<Record<string, Json>>): Promise<Result<{ revision: string }>> }
+  metadata?: (context: Context) => Promise<{ service: import('@nuxt-layers/metadata/contracts').MetadataService<unknown>
+    call: { event: unknown; correlationId: Uuid; purpose: string; signal?: AbortSignal }
+    scope: import('@nuxt-layers/metadata/contracts').ScopeRef } | null>
   evidence?: { record(event: SafeEvent): Promise<'custody-confirmed' | 'refused' | 'unknown'> }
   diagnostics?: { record(event: SafeEvent): Promise<void> }
   signals?: { record(event: SafeEvent): void }
@@ -694,6 +719,7 @@ export interface SafeEvent { code: string; severity: 'info' | 'warning' | 'error
 | `assets.resolve` | Every asked identifier is a key; `null` when unknown or ineligible |
 | `clock.now` | UTC instant string; rejection or a malformed value fails time-dependent work |
 | `settings` | `read` answers the effective revision or `'unavailable'`; `change` refuses a stale `expectedRevision` as `revision-conflict` |
+| `metadata` | Bind the call to the current visitor or author and trusted scope; `null` means no access. Read operations only are used |
 | `evidence.record` | `custody-confirmed` only on durable custody; anything else refuses a required action |
 | `diagnostics`, `signals` | Best effort; a failure never changes the operation's result |
 | `cache` | May lose any entry; a failure renders uncached. `set` never exceeds `ttlSeconds`; `invalidate` drops entries carrying any tag |
@@ -707,20 +733,31 @@ Each port call is bounded by the §7 deadlines. Ports are called only after the 
 | Template Engine | §5 | Expression-enabled operations refused |
 | UUID Generator | §10 | New identifiers and affected validation refused |
 | Theme Manager | `useThemeRuntime()`, `parseThemeDefinition`, semantic class vocabulary | Presentation disabled; no alternative theme |
-| UI | Published components (`UiButton`, `UiInput`, `UiSelectMenu`, `UiTable`, `UiWorkspace`, `UiAlert`, …) | Presentation disabled |
+| UI | Published components (`UiButton`, `UiInput`, `UiSelectMenu`, `UiTable`, `UiWorkspace`, `UiAlert`, `UiRichText`, …) | Presentation disabled |
 | Rich Text | `createRichTextFieldValidator`, `validateRichText`, `readRichText`, `validateRichTextDestination` | Formatted blocks refused |
-| Content Editor | Formatted-field controls | Formatted-field authoring disabled (G-04) |
+| Content Editor | `composeEditor` from `/field` and `ContentEditorField` (§12.3) | Formatted-field authoring disabled |
 | Authorisation, Authentication, Identity | `decide` and trusted caller through the host; permissions registered in Authorisation's catalogue | Protected operations denied |
 | Configuration | §9 | Managed mode disabled unless settings are explicitly fixed at composition |
 | Clock | `now()`; source owners format display values | Time-dependent exposure refused; no invented time |
 | Media | `assets.resolve`, matching Media's Publisher asset adapter | Media selection disabled; safe placeholder |
 | Privacy, Legal Compliance | Constraints, mediated by source owners | Affected disclosure refused where required |
-| Metadata, Search | Optional discovery through registered projections | Manual and Publisher menus still work (G-05) |
+| Metadata | `metadata` port and the `metadata-assigned` projection (§8.1) | Manual and Publisher menus still work |
+| Search | Optional discovery through registered projections | Manual and Publisher menus still work |
 | Audit | Mandatory evidence where policy requires | Affected action or disclosure refused |
 | Logging, Observability | Safe events | Coverage gap recorded; no recursion or rollback |
 | Caching | Optional | Render uncached with current authority |
 | Reporting, Help, Localisation | Optional contributions | Individual views and inline guidance remain |
 | Content Security, SEO, Site Hosting, Workflow, Scheduler, Message Queue, Storage | Indirect, through their owners or the host | No direct interface, worker or store |
+
+### 8.1 Metadata discovery
+
+When the `metadata` port is composed, Page Builder registers the projection `metadata-assigned`, version 1 (`cache: 'none'`, `disclosure: 'restricted'`), for `DiscoveryRule`. Its `filter` is `{ term-id }`.
+
+1. `listAssignments` with that `termId` gives the active assignments. Only those whose resource has `sourceOwnerId` `publisher` and a `resourceType` that is a registered Publisher type are used.
+2. Each resource is resolved through Publisher as the current visitor. Titles and addresses come from Publisher; hidden or missing documents are dropped without a count.
+3. With `depth` above 1, `traverseTerms` (`narrower`) gives child terms. Each is a group labelled by the term's preferred label in the context locale, filled by the same steps.
+
+The rule's `order`, `maxResults`, `exclude` and `emptyPolicy` apply after step 2. A truncated page or a result that is not `confirmed` makes the menu `partial`; a Metadata failure makes it `unavailable`, never empty. Results exist only once the source owner records Metadata assignments for its documents.
 
 ## 9. Permissions, settings and data protection
 
@@ -770,22 +807,29 @@ Refuse authoring, copy, import or validation requiring the binding; rendering al
 
 ## 11. Open provider gaps
 
-These are limits of current provider contracts, not changes to the approved design. None authorises a workaround.
+These are limits of current provider contracts, not changes to the approved design. None authorises a workaround. "Change needed" is what the owning artefact would have to publish; it is a request, not that owner's commitment.
 
-| ID | Gap | Effect until closed |
-|---|---|---|
-| G-01 | Publisher refuses record maps in type fields, which `definition` needs (`props`, `slots`, selectors, parameters), and its publish and scheduled publish do not run the type's schema | The four types cannot be registered, so saved authoring, publication and published delivery are unavailable. `core` and `trustedStatic` rendering are unaffected. Publication stays disabled until both limits are lifted |
-| G-02 | Publisher publishes no public read of a specific non-current version | A pin renders only while it equals the current published version; otherwise `broken-reference`. Republishing a section or menu therefore breaks its `reusable-section` and `navigation` pins until they are updated; navigation the host renders with `resolveNavigation` against the current menu is unaffected |
-| G-03 | Publisher stores one `locale` per document and states no grouping of locale variants; an owner group applies to a whole site, not to one document | No linked locale variants; no per-document group ownership or group-owned sharing |
-| G-04 | Content Editor has no public contract; UI publishes no rich-text view | Formatted-field authoring disabled; formatted blocks render only when the host supplies a registered safe-tree view |
-| G-05 | Metadata, Site Hosting and Content Security publish only partial facets; SEO publishes none consumed here | Taxonomy discovery, Site Hosting binding and SEO projection are unavailable; the host supplies trusted scope and safety is enforced through Publisher and Media |
-| G-06 | Theme Manager reports no supported server composition for stored themes and no server theme revision | Only the public stylesheet and client runtime are used; the host supplies `themeRevision`, and without it output is not cached |
-| G-07 | Publisher's administration list filters by type, status and title only, in one order, by offset | No locale filter or alternative order in definition lists |
-| G-08 | Theme Manager publishes no spacing or width tokens | `presentation.css` defines the §3.1 scale; themes cannot change it |
-| G-09 | Configuration has platform, tenant, group and account scopes, no site scope | Site-scoped settings apply at platform and tenant only; `allow-actual-data-preview` stays `false` under managed Configuration |
-| G-10 | Authorisation registers permissions as `resource:action`; Publisher asks `publisher.<type>.<action>` | The host's `decide` binding maps Publisher's names, using the same rule as §16 |
-| G-11 | Publisher records document links and asset uses only from formatted fields, not from references inside `definition` | Backlinks, unpublish acknowledgements and asset-use protection do not cover pins, menu targets or images in definitions; a missing target renders as `broken-reference` or absent |
-| G-12 | Publisher's `CONTRACT.md` names but does not specify its document, version, backlink, listing and rendered shapes | §4 projections were checked against Publisher's code; Publisher should publish the shapes |
+| ID | Gap | Effect until closed | Change needed |
+|---|---|---|---|
+| G-01 | Publisher refuses record maps in type fields, which `definition` needs (`props`, `slots`, selectors, parameters), and its publish and scheduled publish do not run the type's schema | The four types cannot be registered, so saved authoring, publication and published delivery are unavailable. `core` and `trustedStatic` rendering are unaffected. Publication stays disabled until both limits are lifted | Publisher: accept a bounded record (`z.record` with bounded keys, values and entries) in a type's fields, and run the type's schema on publish and scheduled publish |
+| G-02 | Publisher publishes no public read of a specific non-current version | A pin renders only while it equals the current published version; otherwise `broken-reference`. Republishing a section or menu therefore breaks its `reusable-section` and `navigation` pins until they are updated; `resolveNavigation` against the current menu is unaffected | Publisher: a public server read by `siteId`, `documentId`, `version` and `locale` that answers only a once-published version of a currently published, eligible document; withdrawn or erased content is `null` |
+| G-03 | Publisher's editorial facet reads and changes a document by `locale` but states neither how a locale variant is created nor how public delivery selects one | No linked locale variants | Publisher: variant creation and public resolution by locale |
+| G-05 | Site Hosting publishes only a UUID Generator facet; SEO publishes only an editorial assignment facet, with no intake for source contributions | No Site Hosting binding (the host supplies trusted scope) and no SEO intake; `contributeDiscovery` is for the host. Safety is enforced through Publisher and Media | Site Hosting: a site binding; SEO: a source head contribution, or confirmation that Publisher's head is the only one |
+| G-06 | Theme Manager reports no supported server composition for stored themes and no server theme revision | Only the public stylesheet and client runtime are used; the host supplies `themeRevision`, and without it output is not cached | Theme Manager: a public server read of the effective theme and its revision |
+| G-08 | Theme Manager publishes no spacing or width tokens | `presentation.css` defines the §3.1 scale; themes cannot change it | Theme Manager: spacing and width tokens with those six names |
+| G-09 | Configuration has platform, tenant, group and account scopes, no site scope | Site-scoped settings apply at platform and tenant only; `allow-actual-data-preview` stays `false` under managed Configuration | Configuration: a site scope |
+| G-11 | Publisher records document links and asset uses only from formatted fields, not from references inside `definition` | Backlinks, unpublish acknowledgements and asset-use protection do not cover pins, menu targets or images in definitions; a missing target renders as `broken-reference` or absent | Publisher: let a type declare its references; Page Builder would pass `definitionReferences` (§4) |
+
+Closed at contract level. Each still needs an accepted implementation of the provider:
+
+| ID | Closed by |
+|---|---|
+| G-04 | Content Editor's field facet (§12.3) and UI's `UiRichText` (§12.2) |
+| G-05, Metadata part | Metadata's `MetadataService` (§8.1) |
+| G-07 | Publisher's editorial facet: locale filter, declared order and cursor (§4.2) |
+| G-10 | The exact Authorisation names for Publisher's permissions (§16) |
+| G-12 | Publisher's editorial facet specifies the document, version, backlink, listing and rendered shapes |
+| G-03, group ownership part | Publisher's editorial `ownerGroupId` (§4.2) |
 
 ## 12. Presentation, help and internationalisation
 
@@ -826,8 +870,13 @@ export declare function providePageBuilderRenderers(app: App, renderers: Rendere
 export declare function providePageBuilderEditors(app: App, editors: RendererMap): void       // …/render
 ```
 
-The host calls these once from a universal Nuxt plugin (`nuxtApp.vueApp`) and names the same refs in `CompositionOptions.renderers`. A renderer receives the node's slots as Vue slots of the same names, emits `interaction` as above, draws no raw HTML and fetches nothing. An editor control receives `{ modelValue: Json, name: Token, type: ValueType }` and emits `update:modelValue`. Built-in renderers are supplied; a host may replace only `rich-text`, which needs a host-registered safe-tree view until UI publishes one (G-04): without it that block follows the unavailable-block rule. A missing renderer at render time applies the registration's `fallback` and records `page-builder.render-failed`.
+The host calls these once from a universal Nuxt plugin (`nuxtApp.vueApp`) and names the same refs in `CompositionOptions.renderers`. A renderer receives the node's slots as Vue slots of the same names, emits `interaction` as above, draws no raw HTML and fetches nothing. An editor control receives `{ modelValue: Json, name: Token, type: ValueType }` and emits `update:modelValue`. Built-in renderers are supplied; a host may replace only `rich-text`. The built-in one draws `tree` with UI's `UiRichText` (`profile: 'document'`, `references` from the node, `headingBase` from `accessible.headingLevel`, default 2). A missing renderer at render time applies the registration's `fallback` and records `page-builder.render-failed`.
 
+### 12.3 Formatted-field editing
+
+The editor edits a `rich-text` source with Content Editor's field-only facet: `composeEditor` from `@nuxt-layers/content-editor/field` once per application (`providers: { richText: 1, ui: 1, themeContract: 1, themeVocabulary: 2, errorNormalisation: 1 }`, `enabledModes: ['field']`), then `mount('field', …)` with the trusted installation, tenant and site, the effective locale, `timeZone: 'UTC'` and a `contextEpoch` that changes on every sign-in or scope change. `ContentEditorField` receives `field` (`path`, `labelKey`, `version: 1`, `profile: 'document'`, `max: 20000`, `source`) and `modelValue`; an accepted `change` becomes a `set-props` edit. A rejected candidate is kept in the view, marked invalid and not saved. No Publisher, Media or Metadata provider is needed for this facet.
+
+### 12.4 Requirements
 
 Requirements: WCAG 2.2 AA and ATAG 2.0 AA (both parts), assessed separately; Theme Manager vocabulary only in light, dark and high contrast; reflow from 320 to 1920 px; three panes from 72rem, one side pane from 48rem, sequential views below; every drag action has keyboard and button equivalents; touch targets ≥44 px; RTL and reduced motion; announced status without stealing focus; loading, empty, error, conflict, pending and uncertain states are distinct; destructive actions confirm impact. The editor prompts for alternative text, headings, meaningful links and contrast.
 
@@ -852,6 +901,8 @@ A substitute must keep, at least, these observable vectors:
 | 501 nodes | `validateDefinition` | `rejected`, `page-builder.limit-exceeded` |
 | Image with no alternative text, not decorative | `validateDefinition` `publish` / `save` | blocking `invalid-field` / eligible |
 | Binding present, no `projections` port | `renderDefinition`, optional block with `omit-block` | `success`, `kind: 'partial'` |
+| No editorial facet | `listDefinitions` with `locale` | `rejected`, `page-builder.invalid-field` |
+| Editorial facet, no `impactRevision` | `deleteDefinition` | `rejected`, `page-builder.invalid-field` |
 | Template Engine missing or incompatible | `validateExpression` | `unavailable`, `page-builder.dependency-unavailable` |
 | Publisher rejects | any managed read | `unavailable`, `page-builder.source-unavailable` |
 | `page-builder.api-enabled` false | any `/api/page-builder/*` | plain 404, no port called |
@@ -863,18 +914,21 @@ A substitute must keep, at least, these observable vectors:
 | Contract | Basis checked | Result |
 |---|---|---|
 | Template Engine `1.0.0-target` | Exports, models, names, contexts, filters, limits, locale, errors | Reconciled in §5. No engine change required |
-| Publisher | Types, envelope, operations, routes, permissions, concurrency, errors, against its code | Reconciled in §4.2; gaps G-01 to G-03, G-07, G-11 and G-12 |
+| Publisher | Types, envelope, operations, routes, permissions, concurrency, errors, against its code; editorial facet against its contract | Reconciled in §4.2; open gaps G-01 to G-03 and G-11 |
 | UUID Generator `1.0.0-target` | §10 | Reconciled |
 | Error Normalisation `1.0.0-target` | Catalogue schema 1, category, retry, severity | Reconciled |
-| Rich Text 1 | Field validator, save check, safe read | Reconciled; view gap G-04 |
-| Theme Manager, UI | Published surfaces and vocabulary | Reconciled with G-04 and G-06 |
+| Rich Text 1 | Field validator, save check, safe read | Reconciled |
+| Theme Manager | Published surfaces and vocabulary | Reconciled with G-06 and G-08 |
 | Media | Publisher asset adapter shape | Reconciled; it records use for `publisher` and reserves none |
 | Clock | Source-side `format` and `now()` | Reconciled |
-| Authorisation | `decide(caller, action, resource)` | Reconciled |
-| Configuration, Audit, Logging, Observability, Caching, Reporting, Help | Published contract shapes, against §16 | Declarations mapped; open points in §16 and G-09. No adapter has been run |
+| Authorisation 5 | `decide(caller, action, resource)`, permission grammar and owner mappings | Reconciled, with the names in §16 |
+| Configuration, Audit, Observability, Caching, Reporting, Help | Published contract shapes, against §16 | Declarations mapped; open points in §16 and G-09. No adapter has been run |
+| Logging | Producer facet (`LoggingService`), proposed target | Diagnostics mapped in §16; the rest of Logging's contract is incomplete and unused here |
+| Content Editor | Field-only facet | Reconciled in §12.3 |
+| Metadata 1 | `MetadataService` read operations | Reconciled in §8.1. No adapter has been run |
 | Search, Localisation, Privacy, Legal Compliance | Ownership boundary | No direct Page Builder interface: the source owner (Publisher or a projection owner) provides these (§16) |
-| UI | Published component contract (development increment 1) | Reconciled for §8's components; no published version is yet accepted and there is no rich-text view (G-04) |
-| Content Editor, Metadata, SEO, Site Hosting | No contract, or a facet without the needed interface | **Outstanding**: reconcile when published (G-04, G-05) |
+| UI | Published component contract (development increment 1), including `UiRichText` | Reconciled; no published version is yet accepted |
+| SEO, Site Hosting | Facets without the needed interface | **Outstanding** (G-05) |
 
 ### 14.1 Interactions
 
@@ -887,7 +941,8 @@ Every interaction runs in the trusted scope and caller of the request. Page Buil
 | Publisher → Page Builder | Documents, versions, addresses, publication state; Publisher owns all | Publisher's four permissions, rechecked by Publisher | Version-checked writes; public reads requalified each request |
 | Template Engine → Page Builder | Typed expression results; engine owns the language | Authorised snapshot only | Synchronous, bounded (§5) |
 | Host or source owner → Page Builder | Projections and actions; the source owns data and outcomes | Source rechecks caller | Partial or unavailable stays labelled; no retry of actions |
-| Theme Manager, UI, Rich Text → Page Builder | Theme, components, safe trees; each owns its own | None beyond rendering | Affected presentation or block refused |
+| Theme Manager, UI, Rich Text, Content Editor → Page Builder | Theme, components, safe trees, field editing; each owns its own | None beyond rendering | Affected presentation or block refused |
+| Metadata → Page Builder (by host) | Term assignments and labels; Metadata owns them | Metadata decides for the bound caller | Menu is `partial` or `unavailable`; read only |
 | Media → Page Builder | Eligible asset addresses; Media owns assets | Media's eligibility | Safe placeholder |
 | Authorisation → Page Builder (by host) | Decisions; Authorisation owns access | `decide` | Unknown denies |
 | Configuration → Page Builder | Effective settings; Configuration owns values | Configuration grant | Required setting unavailable refuses the mode |
@@ -944,11 +999,24 @@ export interface ReportDeclaration { sourceId: 'page-builder'; projectionId: 'qu
 | `page-builder.settings` | high, change | installation, tenant |
 | `page-builder.operate` | medium, view | installation, tenant |
 
+Publisher's permissions for the four types also need names in Authorisation's `resource:action` form. The host registers this one-to-one mapping with Publisher as the issuing owner, and its `decide` binding applies it exactly; any other name is denied.
+
+```ts
+export declare const publisherPermissionMappings: readonly { permission: string; registeredName: string }[] // 16 entries
+```
+
+| Publisher permission (`<type>` is each of the four types) | Registered name |
+|---|---|
+| `publisher.<type>.view-draft` | `publisher.<type>:view_draft` |
+| `publisher.<type>.edit` | `publisher.<type>:edit` |
+| `publisher.<type>.publish` | `publisher.<type>:publish` |
+| `publisher.<type>.delete` | `publisher.<type>:delete` |
+
 **Configuration.** One declaration per §9 setting, keys unchanged; installation maps to `platform`. The host turns `schema` and `validate` into the declaration form Configuration requires. The token-set settings are sorted arrays of unique tokens.
 
 **Audit.** Source `page-builder`; one definition per §9 evidence code, version 1. Families: registry and security configuration 4; protected preview and export 7; import request 12; denied privileged action 2; unsafe content and required-control refusal 11. Capture tier, retention class and policy references are the installation's. `SafeEvent` maps to an assertion with `sourceEventId` stable across retries and no content.
 
-**Logging.** One diagnostic definition per §9 diagnostic code, category `page-builder`, attributes `operation`, `outcome` and `durationMs` only. Classification, purpose and retention, disclosure and preservation policies are installation inputs to the host's binding. Logging's contract is an incomplete target, so this binding is not yet verifiable.
+**Logging.** One `DiagnosticDefinition` per §9 diagnostic code: `source` `page-builder`, `version` 1, `category` `page-builder`, `operations` the §4 operation names, and two attributes, `outcome` (token: the result statuses) and `duration-ms` (number, 0–60000). `classification`, `purpose`, `retention`, `disclosure` and `preservation` are installation inputs. The `diagnostics` port is bound to `LoggingService.submit`: `eventId` from UUID Generator, `severity` `warning` as `warn`, `occurrenceTime` from Clock, `context.operation` from the event. Without an identifier or time the diagnostic is dropped and recorded as a coverage gap. A receipt never changes an operation's result.
 
 **Observability.** `page-builder.operations` (counter: `operation`, `outcome`), `page-builder.duration` (histogram, ms: `operation`), `page-builder.cache` (counter: `outcome`), `page-builder.inflight` (gauge: `operation`). Label values are the operation names of §4 and result statuses; never a visitor, tenant name or document.
 

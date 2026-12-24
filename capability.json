@@ -68,8 +68,7 @@
     },
     {
       "capability": "UI",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "All presentation modes."
     },
@@ -81,8 +80,7 @@
     },
     {
       "capability": "ContentEditor",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "Formatted-field authoring."
     },
@@ -172,8 +170,7 @@
     },
     {
       "capability": "Metadata",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "purpose": "Taxonomy discovery."
     }
@@ -218,6 +215,11 @@
       "port": "settings",
       "optional": true,
       "purpose": "Managed settings."
+    },
+    {
+      "port": "metadata",
+      "optional": true,
+      "purpose": "Metadata term discovery."
     },
     {
       "port": "evidence",

@@ -7,6 +7,8 @@ Entries record changes to the target contract and repository preparation. Nothin
 - Completed the target contract additively: built-in component schemas and starter patterns, public component and renderer interfaces, HTTP request shapes, check order, concurrency and retry rules, validation rules, port obligations, substitute vectors, interaction table and provider contributions.
 - Replaced the opaque Publisher receipt type with named projections and added `validateCandidate`, `resolveContext`, `renderers`, `Context.breadcrumb` and the record in `getDefinition`.
 - Recorded provider gaps G-08 to G-12, including that Publisher does not track links inside definitions.
+- Adopted newly published provider facets, all optional or additive: Publisher's editorial facet (`publisher.editorial`, `Query.order`, delete acknowledgements), Content Editor's field facet, UI's `UiRichText` and Metadata discovery (`metadata` port, `metadata-assigned` projection). Added `definitionReferences`, rich-text `references` on render nodes and `publisherPermissionMappings`; reconciled diagnostics with Logging's producer facet.
+- Closed gaps G-04, G-07, G-10 and G-12 and parts of G-03 and G-05 at contract level; each open gap now states the provider change it needs.
 - Added `toolchain.json`, declared ports in `capability.json`, and provisioned the shared contributor, security, agent, Git, editor and Node files.
 
 ## 2026-12-24

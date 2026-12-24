@@ -44,6 +44,8 @@ Normative for the interfaces consumed. A target contract is not an accepted impl
 | Rich Text | [CONTRACT.md](https://github.com/nuxt-layers/rich-text/blob/master/CONTRACT.md) |
 | Theme Manager | [CONTRACT.md](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md) |
 | UI | [CONTRACT.md](https://github.com/nuxt-layers/ui/blob/master/CONTRACT.md) |
+| Content Editor | [CONTRACT.md](https://github.com/nuxt-layers/content-editor/blob/master/CONTRACT.md) |
+| Metadata | [CONTRACT.md](https://github.com/nuxt-layers/metadata/blob/master/CONTRACT.md) |
 | Media | [CONTRACT.md](https://github.com/nuxt-layers/media/blob/master/CONTRACT.md) |
 | Clock | [CONTRACT.md](https://github.com/nuxt-layers/clock/blob/master/CONTRACT.md) |
 | Authorisation | [CONTRACT.md](https://github.com/nuxt-layers/authorisation/blob/master/CONTRACT.md) |
